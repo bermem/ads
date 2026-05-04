@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>AI Ads Factory PRO</title>
+<style>
+  body { font-family: Arial; background:#0f0f0f; color:#fff; padding:20px; }
+  input, button { width:100%; padding:10px; margin:5px 0; border-radius:8px; border:none; }
+  button { background:#00e676; font-weight:bold; cursor:pointer; }
+  .card { background:#1e1e1e; padding:15px; border-radius:12px; margin-top:15px; }
+  img { width:100%; border-radius:10px; margin-top:10px; }
+</style>
+</head>
+<body>
+
+<h2>🔥 AI Ads Factory PRO</h2>
+
+<input id="name" placeholder="Product Name">
+<input id="price" placeholder="Price">
+<input id="benefit" placeholder="Benefit">
+
+<button onclick="generateAll()">🚀 Generate 5 Ads + Images</button>
+
+<div id="output"></div>
+
+<script>
+
+const API_KEY = "YOUR_API_KEY";
+
+const hooks = ["shock","viral","luxury","pain","urgency"];
+
+async function generateAll() {
+  const name = document.getElementById("name").value;
+  const price = document.getElementById("price").value;
+  const benefit = document.getElementById("benefit").value;
+
+  const container = document.getElementById("output");
+  container.innerHTML = "⏳ กำลังสร้าง Ads...";
+
+  let html = "";
+
+  for (let hook of hooks) {
+
+    // 🔹 1. Generate Copy + Prompt
+    const promptText = `
+You are a TOP Thai ecommerce ads creator.
+
+Create 1 ad copy and 1 image prompt.
+
+Product: ${name}
+Price: ${price}
+Benefit: ${benefit}
+Hook style: ${hook}
+
+Rules:
+- Thai language
+- Strong hook
+- Short, emotional
+- Include price + LINE: @yourshop
+
+Output:
+
+Copy:
+...
+
+Image Prompt:
+...
+`;
+
+    const res = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + API_KEY
+      },
+      body: JSON.stringify({
+        model: "gpt-5.3",
+        input: promptText
+      })
+    });
+
+    const data = await res.json();
+    const text = data.output[0].content[0].text;
+
+    const copy = text.split("Image Prompt:")[0].replace("Copy:", "").trim();
+    const imgPrompt = text.split("Image Prompt:")[1].trim();
+
+    // 🔹 2. Generate Image
+    const imgRes = await fetch("https://api.openai.com/v1/images", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + API_KEY
+      },
+      body: JSON.stringify({
+        model: "gpt-image-1",
+        prompt: imgPrompt,
+        size: "1024x1024"
+      })
+    });
+
+    const imgData = await imgRes.json();
+    const imageUrl = imgData.data[0].url;
+
+    // 🔹 3. Render
+    html += `
+      <div class="card">
+        <h3>🔥 ${hook.toUpperCase()}</h3>
+        <p>${copy}</p>
+        <img src="${imageUrl}">
+        <textarea style="width:100%;height:100px;">${imgPrompt}</textarea>
+      </div>
+    `;
+  }
+
+  container.innerHTML = html;
+}
+
+</script>
+
+</body>
+</html>
